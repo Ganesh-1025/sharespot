@@ -1,0 +1,872 @@
+/*
+ * ShareSpot landing page.
+ * Warm paper ground, spruce ink, saffron accent (the app palette), Fraunces for display type.
+ * Scroll effects read `--p` (0 → 1 while a section is pinned, set by useScrollProgress).
+ * Everything falls back to a still, readable page under prefers-reduced-motion.
+ */
+
+.landing {
+  --paper: #f7f0df;
+  --string: #8a6a44;
+  --nav: 57px;
+  background: var(--color-base);
+  overflow-x: clip;
+}
+.landing h2 {
+  font-size: clamp(2.1rem, 1.3rem + 3vw, 3.5rem);
+  line-height: 1.02;
+  font-weight: 600;
+  margin: 0;
+}
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* Fade-in used by <Reveal>. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s var(--ease-out),
+    transform 0.7s var(--ease-out);
+}
+.revealOn {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- 1 · window hero */
+.hero {
+  --p: 0;
+  --mx: 0;
+  --my: 0;
+  position: relative;
+  height: 210svh;
+}
+.heroStage {
+  /* window opening, in % of the stage */
+  --wl: 13%;
+  --wt: 8%;
+  --ww: 74%;
+  --wh: 60%;
+  position: sticky;
+  top: var(--nav);
+  height: calc(100svh - var(--nav));
+  overflow: hidden;
+  isolation: isolate;
+  background: #e2a06a;
+}
+.plane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.far {
+  inset: -4%;
+  transform: translate3d(calc(var(--mx) * -6px), calc(var(--my) * -4px), 0) scale(calc(1.1 - var(--p) * 0.06));
+}
+.far img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 92%;
+  display: block;
+}
+
+.heroTitle {
+  position: absolute;
+  left: calc(var(--wl) + 4%);
+  top: calc(var(--wt) + 7%);
+  width: min(40rem, 52%);
+  color: #fff8ec;
+  transform-origin: 0 0;
+  transform: translate3d(calc(var(--mx) * -12px), calc(var(--my) * -7px + var(--p) * 8vh), 0)
+    scale(calc(1 + var(--p) * 0.1));
+}
+.heroTitle h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 1.1rem + 5.2vw, 6.6rem);
+  line-height: 0.94;
+  font-weight: 600;
+  text-shadow:
+    0 2px 30px rgb(90 40 10 / 0.35),
+    0 1px 2px rgb(60 30 10 / 0.3);
+}
+.kicker {
+  margin: 0 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(255 240 220 / 0.9);
+  text-shadow: 0 1px 8px rgb(60 30 10 / 0.4);
+}
+
+/* The wall is a bit larger than the stage, so pointer parallax never shows its edge. */
+.wall {
+  inset: -24px;
+  transform-origin: calc(var(--wl) + var(--ww) / 2) calc(var(--wt) + var(--wh) / 2);
+  transform: translate3d(calc(var(--mx) * -16px), calc(var(--my) * -9px), 0)
+    scale(calc(1 + var(--p) * var(--p) * 2.6));
+}
+.wallSurface {
+  position: absolute;
+  inset: 0;
+  background-color: #ebe0cf;
+  background-image:
+    radial-gradient(60% 55% at 50% 38%, rgb(255 205 150 / 0.55), transparent 72%),
+    radial-gradient(110% 80% at 50% 115%, rgb(70 45 25 / 0.3), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* the window: a rectangle cut out of the wall */
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--wl) var(--wt),
+    calc(var(--wl) + var(--ww)) var(--wt),
+    calc(var(--wl) + var(--ww)) calc(var(--wt) + var(--wh)),
+    var(--wl) calc(var(--wt) + var(--wh)),
+    var(--wl) var(--wt)
+  );
+}
+/* Wooden frame and the shadow of the wall's thickness inside the opening. */
+.jamb {
+  position: absolute;
+  left: var(--wl);
+  top: var(--wt);
+  width: var(--ww);
+  height: var(--wh);
+  outline: 7px solid #4f3521;
+  box-shadow:
+    inset 24px 0 28px -16px rgb(50 28 12 / 0.6),
+    inset -24px 0 28px -16px rgb(50 28 12 / 0.5),
+    inset 0 28px 32px -18px rgb(50 28 12 / 0.6);
+}
+.sill {
+  position: absolute;
+  left: calc(var(--wl) - 2.2%);
+  width: calc(var(--ww) + 4.4%);
+  top: calc(var(--wt) + var(--wh));
+  height: 4.4%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #bdb5a8 0%, #a39b8e 30%, #7b7469 100%);
+  box-shadow:
+    0 16px 24px -10px rgb(40 25 10 / 0.55),
+    inset 0 2px 0 rgb(255 255 255 / 0.3);
+}
+
+/* A paper tag hanging from the top of the window: the first real listing. */
+.subject {
+  transform-origin: 70% 20%;
+  transform: translate3d(calc(var(--mx) * -26px), calc(var(--my) * -12px + var(--p) * 24vh), 0)
+    scale(calc(1 + var(--p) * 1.4));
+  opacity: calc(1.2 - var(--p) * 1.8);
+}
+.hangTag {
+  position: absolute;
+  left: calc(var(--wl) + var(--ww) * 0.76);
+  top: var(--wt);
+  width: clamp(132px, 13vw, 188px);
+  transform-origin: 50% 0;
+  animation: sway 7s ease-in-out infinite;
+}
+.hangString {
+  position: relative;
+  display: block;
+  width: 2px;
+  height: clamp(56px, 12vh, 120px);
+  margin: 0 auto;
+  background: var(--string);
+}
+.hangString::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d9c3a0, #6e5638);
+}
+.hangCard,
+.tagCard {
+  position: relative;
+  padding: 1.35rem 0.95rem 0.85rem;
+  color: #2a2116;
+  background-color: var(--paper);
+  background-image: linear-gradient(transparent 96%, rgb(138 106 68 / 0.14) 96%);
+  background-size: 100% 1.35rem;
+  border-radius: 4px 4px 10px 10px;
+  clip-path: polygon(22% 0, 78% 0, 100% 14%, 100% 100%, 0 100%, 0 14%);
+  box-shadow: 0 14px 24px -14px rgb(40 25 10 / 0.55);
+}
+.hangCard::before,
+.tagCard::before {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: #e8d9bc;
+  box-shadow: inset 0 0 0 2px #b8975f;
+}
+.hangName,
+.tagName {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.15;
+}
+.hangPlace,
+.tagPlace {
+  margin: 0 0 0.5rem;
+  font-size: 0.74rem;
+  color: #6b5a42;
+}
+.hangPrice,
+.tagPrice {
+  margin: 0;
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--color-brand-700);
+  font-variant-numeric: tabular-nums;
+}
+.hangPrice small,
+.tagPrice small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #6b5a42;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+/* Money-plant right in front of the lens. */
+.fore {
+  transform: translate3d(calc(var(--mx) * -40px - var(--p) * 30vw), calc(var(--my) * -18px + var(--p) * 20vh), 0)
+    scale(calc(1 + var(--p) * 0.45));
+}
+.plantSvg {
+  position: absolute;
+  left: -3%;
+  bottom: -7%;
+  width: clamp(200px, 30vw, 470px);
+  filter: blur(2.5px);
+  overflow: visible;
+}
+
+.haze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 60% 45%, rgb(255 196 130 / 0.3), transparent 70%),
+    linear-gradient(180deg, rgb(255 226 190 / 0.06), rgb(23 38 42 / 0.16));
+}
+.dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.6;
+}
+.dust span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe7c2;
+  animation: drift 14s linear infinite;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(40px, -120px, 0);
+    opacity: 0;
+  }
+}
+
+.heroCard {
+  position: absolute;
+  right: clamp(1rem, 5vw, 4rem);
+  bottom: clamp(1.25rem, 5vh, 3rem);
+  max-width: 27rem;
+  padding: 1.35rem 1.5rem 1.5rem;
+  border-radius: 20px;
+  background: rgb(251 247 238 / 0.94);
+  box-shadow: var(--e3);
+  transition:
+    opacity 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+.heroCard p {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.heroCardGone {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+.heroCtas {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  transition: opacity 0.15s;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    height: 175svh;
+  }
+  .heroStage {
+    --wl: 6%;
+    --wt: 5%;
+    --ww: 88%;
+    --wh: 46%;
+  }
+  /* Portrait: size the city to the window, so the rooftops sit just above the sill. */
+  .far {
+    inset: -2% -6% -6%;
+    background: #2a1f18; /* the shaded buildings continue below the photo */
+  }
+  .far img {
+    height: 60%;
+    -webkit-mask-image: linear-gradient(#000 82%, transparent);
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  .heroTitle {
+    left: calc(var(--wl) + 6%);
+    top: calc(var(--wt) + 6%);
+    width: 70%;
+  }
+  .hangTag {
+    left: calc(var(--wl) + var(--ww) * 0.66);
+    width: 118px;
+  }
+  .hangString {
+    height: clamp(90px, 18vh, 150px);
+  }
+  .hangName {
+    font-size: 0.82rem;
+  }
+  .hangPrice {
+    font-size: 1.15rem;
+  }
+  .plantSvg {
+    width: 46vw;
+    bottom: 22%;
+  }
+  .heroCard {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: none;
+    padding: 1.1rem 1.2rem 1.2rem;
+  }
+  .heroCard p {
+    font-size: 0.98rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 2 · quiet line */
+.quiet {
+  padding: clamp(5.5rem, 16vh, 10rem) 0;
+}
+.quiet .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 3rem;
+  align-items: start;
+}
+.quiet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.3rem);
+  color: var(--ink-soft);
+}
+.quiet li {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgb(23 38 42 / 0.1);
+}
+.quiet li:last-child {
+  border: 0;
+  color: var(--color-brand-800);
+  font-weight: 500;
+}
+@media (max-width: 767px) {
+  .quiet .wrap {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 3 · the shelf (peak) */
+.shelf {
+  --p: 0;
+  --travel: 0;
+  position: relative;
+  height: calc(100svh - var(--nav));
+}
+.shelfStage {
+  position: sticky;
+  top: var(--nav);
+  height: calc(100svh - var(--nav));
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--color-base), #eee3d0);
+}
+.rail {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2.5rem, 5vw, 5rem);
+  width: max-content;
+  padding: 0 clamp(1.5rem, 7vw, 7rem);
+  transform: translate3d(calc(var(--p) * var(--travel) * -1px), 0, 0);
+  will-change: transform;
+}
+.railLead {
+  flex: 0 0 min(27rem, 80vw);
+  align-self: center;
+}
+.railLead p {
+  margin: 1rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.exhibit {
+  flex: 0 0 clamp(14.5rem, 21vw, 19rem);
+  display: grid;
+  gap: 1rem;
+}
+.nail {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  margin: 0 18% -6px auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d9c3a0, #6e5638);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.3);
+}
+/* A black wooden frame with a cream mat around the photo. */
+.frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  padding: 14px;
+  background: #fdfaf3;
+  border: 8px solid #2b2420;
+  border-radius: 3px;
+  box-shadow:
+    0 30px 50px -30px rgb(23 38 42 / 0.6),
+    0 10px 18px -12px rgb(23 38 42 / 0.35);
+  transition: transform 0.3s var(--ease-out);
+}
+.frame:hover {
+  transform: translateY(-4px) rotate(-0.4deg);
+}
+.framePhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bundleBadge {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-accent-400);
+  color: var(--color-brand-950);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.exhibitLabel {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgb(23 38 42 / 0.2);
+  font-size: 0.875rem;
+}
+.exhibitLabel h3 {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.exhibitLabel h3 a:hover {
+  text-decoration: underline;
+}
+.exhibitLabel p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.exhibitLabel .exhibitPrice {
+  margin-top: 0.15rem;
+  font-weight: 600;
+  color: var(--color-brand-800);
+  font-variant-numeric: tabular-nums;
+}
+.railEnd {
+  flex: 0 0 min(22rem, 76vw);
+  align-self: center;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+@media (max-width: 767px) {
+  .exhibit {
+    flex-basis: 66vw;
+  }
+}
+
+/* ---------------------------------------------------------------- the floating price tag */
+.tag {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  width: 196px;
+  transform-origin: 50% 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  will-change: transform;
+}
+.tagOn {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tagString {
+  display: block;
+  width: 2px;
+  height: 40px;
+  margin: 0 auto;
+  background: var(--string);
+}
+.tagDays {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0.2rem;
+  font-size: 0.8rem;
+}
+.tagDays button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #b8975f;
+  background: transparent;
+  color: #2a2116;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tagDays button:hover {
+  background: #efe2c6;
+}
+.tagTotal {
+  margin: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.tagSwap {
+  transition: opacity 0.17s;
+}
+.tagSwapping .tagSwap {
+  opacity: 0;
+}
+@media (max-width: 767px) {
+  .tag {
+    width: 150px;
+  }
+  .tagCard {
+    padding: 1.2rem 0.7rem 0.7rem;
+  }
+  .tagName {
+    font-size: 0.85rem;
+  }
+  .tagPrice {
+    font-size: 1.15rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 4 · five ways to share */
+.pillars {
+  padding: clamp(5rem, 14vh, 8rem) 0;
+  background: var(--color-brand-950);
+  color: #f3ede2;
+}
+.pillars ul {
+  list-style: none;
+  margin: 2.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+}
+.pillar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.4rem 1.3rem 1.2rem;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  transition:
+    background-color 0.2s,
+    transform 0.25s var(--ease-out);
+}
+.pillar:hover {
+  background: rgb(255 255 255 / 0.09);
+  transform: translateY(-3px);
+}
+.pillar svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: var(--color-accent-300);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pillar h3 {
+  margin: 0.3rem 0 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+.pillar p {
+  margin: 0;
+  flex: 1;
+  font-size: 0.93rem;
+  line-height: 1.5;
+  color: var(--color-brand-100);
+}
+.pillarGo {
+  color: var(--color-accent-300);
+  font-size: 1.2rem;
+}
+@media (max-width: 1023px) {
+  .pillars ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 559px) {
+  .pillars ul {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- 5 · hand-off steps */
+.steps {
+  padding: clamp(5rem, 14vh, 8rem) 0;
+}
+.steps h2 {
+  max-width: 16ch;
+}
+.steps ol {
+  list-style: none;
+  margin: 2.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+}
+.step {
+  min-height: 15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.35rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--e1), var(--edge);
+}
+.step:nth-child(even) {
+  background: #e6efea;
+}
+.step svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--color-brand-600);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stepNo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-accent-700);
+  font-variant-numeric: tabular-nums;
+}
+.step h3 {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.step p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+@media (max-width: 1023px) {
+  .steps ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .step {
+    min-height: 11rem;
+  }
+}
+@media (max-width: 559px) {
+  .steps ol {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- 6 · your item */
+.close {
+  padding: clamp(5rem, 14vh, 8rem) 1.5rem clamp(5rem, 12vh, 7rem);
+  background: linear-gradient(180deg, var(--color-base), #e3ece6);
+}
+.closeInner {
+  max-width: 72rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+.close h2 {
+  font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.4rem);
+  line-height: 0.98;
+}
+.close p {
+  margin: 1.2rem 0 0;
+  max-width: 34ch;
+  font-size: 1.12rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.closeCtas {
+  margin-top: 1.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.yours {
+  position: relative;
+  justify-self: center;
+  width: min(26rem, 100%);
+}
+.yours .nail {
+  position: absolute;
+  top: -5px;
+  right: 22%;
+  margin: 0;
+}
+.yoursCard {
+  padding: 1.8rem;
+  border-radius: 10px;
+  background: #fbf6ec;
+  box-shadow: 0 30px 60px -40px rgb(23 38 42 / 0.6), var(--e1);
+}
+.yoursCard h3 {
+  margin: 0 0 1.2rem;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+.blank {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed rgb(23 38 42 / 0.25);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.blank span {
+  min-width: 7.5rem;
+}
+@media (max-width: 767px) {
+  .closeInner {
+    grid-template-columns: 1fr;
+    gap: 3.5rem;
+  }
+  .yours .nail {
+    right: 26%;
+  }
+}
+
+/* ---------------------------------------------------------------- reduced motion: a still page */
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    height: auto;
+  }
+  .heroStage {
+    position: relative;
+    top: 0;
+  }
+  .far,
+  .heroTitle,
+  .wall,
+  .subject,
+  .fore,
+  .rail {
+    transform: none !important;
+  }
+  .subject {
+    opacity: 1;
+  }
+  .hangTag {
+    animation: none;
+  }
+  .dust {
+    display: none;
+  }
+  .shelf {
+    height: auto;
+  }
+  .shelfStage {
+    position: relative;
+    top: 0;
+    height: auto;
+    padding: 4rem 0 5rem;
+    overflow-x: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

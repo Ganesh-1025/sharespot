@@ -1,26 +1,173 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "leaflet/dist/leaflet.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * ShareSpot palette, 60-30-10 rule:
+ *   60%  base    warm cream page + white cards + stone neutrals (text, borders)
+ *   30%  brand   deep spruce: navbar logo, hero panels, headings, tabs, prices, links
+ *   10%  accent  saffron: primary buttons, stars, the one thing to click
+ * rose is kept only for errors and destructive actions.
+ */
+@theme {
+  --color-base: #f7f4ee;
+
+  --color-brand-50: #eef6f6;
+  --color-brand-100: #d5e9ea;
+  --color-brand-200: #add3d5;
+  --color-brand-300: #7db6ba;
+  --color-brand-400: #4e979d;
+  --color-brand-500: #2f7c83;
+  --color-brand-600: #22656c;
+  --color-brand-700: #1c5258;
+  --color-brand-800: #18434a;
+  --color-brand-900: #14373d;
+  --color-brand-950: #0b2226;
+
+  --color-accent-50: #fef8ec;
+  --color-accent-100: #fdeecf;
+  --color-accent-200: #fadb9e;
+  --color-accent-300: #f7c76b;
+  --color-accent-400: #f4b23e;
+  --color-accent-500: #ee9b1f;
+  --color-accent-600: #d47d14;
+  --color-accent-700: #b05f13;
+  --color-accent-800: #8e4b16;
+  --color-accent-900: #753f16;
+  --color-accent-950: #432008;
+}
+
+/* Ink tinted toward spruce, never flat grey. Shadows tinted the same way. */
+:root {
+  --ink: #17262a;
+  --ink-soft: #55656a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --e1: 0 1px 2px rgb(20 55 61 / 0.06), 0 2px 6px -2px rgb(20 55 61 / 0.08);
+  --e2: 0 2px 4px rgb(20 55 61 / 0.06), 0 10px 24px -8px rgb(20 55 61 / 0.18);
+  --e3: 0 4px 8px rgb(20 55 61 / 0.08), 0 24px 48px -16px rgb(20 55 61 / 0.32);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-base);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+}
+h1 {
+  letter-spacing: -0.035em;
+}
+p {
+  text-wrap: pretty;
+}
+
+/* Browser surfaces: selection, caret, focus, scrollbar, links, numbers. */
+::selection {
+  background: var(--color-accent-200);
+  color: var(--color-brand-950);
+}
+html {
+  caret-color: var(--color-brand-600);
+  scrollbar-color: var(--color-brand-300) transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.input {
+  @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-stone-400 hover:border-stone-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+}
+.label {
+  @apply mb-1 block text-sm font-medium text-stone-700;
+}
+.btn {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent-400 px-4 py-2 text-sm font-semibold text-brand-950 transition-[transform,background-color,box-shadow] duration-150 hover:bg-accent-300 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  box-shadow: var(--e1), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-[transform,background-color,border-color] duration-150 hover:border-stone-400 hover:bg-stone-50 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
+}
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition-[transform,background-color] duration-150 hover:bg-rose-50 active:scale-[0.97] disabled:opacity-50;
+}
+.btn,
+.btn-ghost,
+.btn-danger {
+  transition-timing-function: var(--ease-out);
+}
+.card {
+  @apply rounded-2xl border border-stone-200/80 bg-white p-5;
+  box-shadow: var(--e1), var(--edge);
+}
+
+/* Filter pills on the marketplace pages. */
+.chip {
+  @apply shrink-0 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-[background-color,border-color,color,transform] duration-150 hover:border-brand-300 hover:text-brand-800 active:scale-[0.97];
+  transition-timing-function: var(--ease-out);
+}
+.chip-on {
+  @apply border-brand-800 bg-brand-800 text-white hover:border-brand-800 hover:text-white;
+}
+
+/* Spruce hero panel: soft light from the top right, fine grain so the dark ground does not band. */
+.hero {
+  @apply relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white;
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, var(--color-brand-700) 0%, transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, var(--color-brand-950) 0%, transparent 70%);
+  box-shadow: var(--e3);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* The search bar inside a hero: one white surface with fields separated by hairlines. */
+.hero-search {
+  @apply flex max-w-2xl flex-col gap-2 rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/15 sm:flex-row sm:gap-0 sm:bg-white sm:ring-0;
+  box-shadow: var(--e2);
+}
+.hero-search input {
+  @apply min-w-0 rounded-xl bg-white px-4 py-3 text-stone-900 outline-none placeholder:text-stone-400 focus-visible:outline-none sm:rounded-none sm:bg-transparent;
+}
+.hero-search input + input {
+  @apply sm:border-l sm:border-stone-200;
+}
+.hero-search button {
+  @apply rounded-xl bg-accent-400 px-6 py-3 font-semibold text-brand-950 transition-[transform,background-color] duration-150 hover:bg-accent-300 active:scale-[0.97];
+}
+.hero-search:focus-within {
+  @apply ring-2 ring-accent-400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
