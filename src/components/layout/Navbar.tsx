@@ -2,90 +2,160 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { supabase } from "@/lib/supabase";
+import Icon from "@/components/ui/Icon";
+
+const MAIN = [
+  { href: "/", label: "Home" },
+  { href: "/rent", label: "Rent" },
+  { href: "/buy", label: "Buy" },
+  { href: "/wanted", label: "Wanted" },
+  { href: "/rides", label: "Rides" },
+];
 
 export default function Navbar() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // phone menu
+  const [account, setAccount] = useState(false); // desktop account menu
+  const accountRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!account) return;
+    const away = (e: MouseEvent) => {
+      if (!accountRef.current?.contains(e.target as Node)) setAccount(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAccount(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [account]);
+
+  const closeAll = () => {
+    setOpen(false);
+    setAccount(false);
+  };
+  // Searches the market you are on: /buy while buying, /rent everywhere else.
+  const market = pathname.startsWith("/buy") ? "buy" : "rent";
+  const search = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    router.push(q ? `/${market}?q=${encodeURIComponent(q)}` : `/${market}`);
+  };
   const logout = async () => {
+    closeAll();
     await supabase.auth.signOut();
     router.push("/");
   };
 
-  const link = (href: string, label: string) => (
-    <Link
-      href={href}
-      onClick={() => setOpen(false)}
-      aria-current={pathname === href ? "page" : undefined}
-      className={`relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-brand-50 hover:text-brand-900 ${
-        pathname === href ? "text-brand-900" : "text-stone-600"
-      }`}
-    >
-      {label}
-      {pathname === href && (
-        <span className="absolute inset-x-3 -bottom-px hidden h-0.5 rounded-full bg-accent-400 md:block" />
-      )}
-    </Link>
-  );
+  const iconBtn = "grid h-10 w-10 place-items-center rounded-full text-stone-800 transition-colors duration-150 hover:bg-stone-900/5";
+  const menuItem = "block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-stone-700 hover:bg-stone-100";
 
   return (
-    <header className="sticky top-0 z-[1000] border-b border-stone-900/10 bg-base/85 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-          <span className="relative grid h-8 w-8 place-items-center rounded-[10px] bg-brand-800 text-white" style={{ boxShadow: "var(--e1), inset 0 1px 0 rgb(255 255 255 / 0.15)" }}>
-            S<span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent-400" />
-          </span>
-          <span className="text-brand-900">Share<span className="text-brand-500">Spot</span></span>
+    <header className="sticky top-0 z-[1000] border-b border-stone-200 bg-page">
+      <nav aria-label="Main" className="flex h-16 items-center justify-between gap-4 px-[var(--gutter)]">
+        <Link href="/" onClick={closeAll} className="flex items-center gap-2 text-xl font-bold tracking-tight text-stone-900 md:flex-1">
+          <Icon name="bag" size={26} />
+          <span>ShareSpot<span className="text-clay">.</span></span>
         </Link>
 
-        <button
-          className="rounded-lg p-2 text-brand-900 hover:bg-brand-50 md:hidden"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
+        <div className="hidden h-full items-stretch gap-7 md:flex">
+          {MAIN.map(({ href, label }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center border-b-4 pt-1 text-sm font-medium transition-colors duration-150 ${
+                  active ? "border-clay text-stone-900" : "border-transparent text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </div>
 
-        <div
-          className={`${
-            open ? "flex" : "hidden"
-          } absolute left-0 right-0 top-full flex-col gap-1 border-b border-stone-900/10 bg-base p-3 shadow-lg md:static md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0`}
-        >
-          {link("/rent", "Rent")}
-          {link("/buy", "Buy")}
-          {link("/wanted", "Wanted")}
-          {link("/rides", "Rides")}
-          {user && link("/items/new", "List an item")}
-          {user && link("/chats", "Chats")}
-          {user && link("/dashboard", "Dashboard")}
-          {user && link("/profile", "Profile")}
+        <div className="flex items-center gap-1 md:flex-1 md:justify-end">
+          <form role="search" onSubmit={search} className="relative mr-2 hidden w-full max-w-64 xl:block">
+            <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500" />
+            <input name="q" type="search" aria-label={`Search things to ${market}`} placeholder={`Search things to ${market}`} className="input rounded-full pl-10" />
+          </form>
+          <Link
+            href="/rent#search"
+            aria-label="Search listings"
+            className={`${iconBtn} xl:hidden`}
+            onClick={() => {
+              closeAll();
+              document.getElementById("search")?.focus();
+            }}
+          >
+            <Icon name="search" />
+          </Link>
+          {user && (
+            <Link href="/chats" aria-label="Chats" onClick={closeAll} className={iconBtn}>
+              <Icon name="chat" />
+            </Link>
+          )}
+          {!loading && user && (
+            <div ref={accountRef} className="relative hidden md:block">
+              <button type="button" aria-label="Account" aria-expanded={account} onClick={() => setAccount((v) => !v)} className={iconBtn}>
+                <Icon name="user" />
+              </button>
+              {account && (
+                <div className="absolute right-0 top-12 w-48 rounded-xl bg-white p-1.5" style={{ boxShadow: "var(--e3)" }}>
+                  <Link href="/dashboard" onClick={closeAll} className={menuItem}>Dashboard</Link>
+                  <Link href="/profile" onClick={closeAll} className={menuItem}>Profile</Link>
+                  <button type="button" onClick={logout} className={menuItem}>Log out</button>
+                </div>
+              )}
+            </div>
+          )}
           {!loading &&
             (user ? (
-              <button
-                onClick={logout}
-                className="rounded-lg px-3 py-2 text-left text-sm font-medium text-stone-600 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-900"
-              >
-                Log out
-              </button>
+              <Link href="/items/new" className="btn ml-2 hidden rounded-full md:inline-flex">List an item</Link>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="btn md:ml-2"
-              >
-                Log in / Sign up
-              </Link>
+              <Link href="/login" className="btn ml-1 hidden rounded-full md:inline-flex">Log in / Sign up</Link>
             ))}
+          <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${iconBtn} md:hidden`}>
+            <Icon name={open ? "close" : "menu"} size={22} />
+          </button>
         </div>
       </nav>
+
+      {open && (
+        <div className="absolute inset-x-0 top-full border-b border-stone-900/10 bg-white p-3 shadow-lg md:hidden">
+          {MAIN.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={closeAll}
+              aria-current={pathname === href ? "page" : undefined}
+              className={`${menuItem} ${pathname === href ? "bg-stone-100 text-stone-900" : ""}`}
+            >
+              {label}
+            </Link>
+          ))}
+          {!loading &&
+            (user ? (
+              <div className="mt-2 border-t border-stone-200 pt-2">
+                <Link href="/dashboard" onClick={closeAll} className={menuItem}>Dashboard</Link>
+                <Link href="/profile" onClick={closeAll} className={menuItem}>Profile</Link>
+                <button type="button" onClick={logout} className={menuItem}>Log out</button>
+                <Link href="/items/new" onClick={closeAll} className="btn mt-2 w-full">List an item</Link>
+              </div>
+            ) : (
+              <Link href="/login" onClick={closeAll} className="btn mt-2 w-full">Log in / Sign up</Link>
+            ))}
+        </div>
+      )}
     </header>
   );
 }

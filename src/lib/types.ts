@@ -194,14 +194,19 @@ export type PurchaseRequest = {
   items?: Pick<Item, "id" | "title" | "images" | "owner_id" | "sale_price"> | null;
 };
 
+/** A chat about an item, a ride or a Wanted request: exactly one of the three ids is set. The seller is whoever posted it. */
 export type Conversation = {
   id: string;
-  item_id: string;
+  item_id: string | null;
+  ride_id: string | null;
+  wanted_id: string | null;
   buyer_id: string;
   seller_id: string;
   created_at: string;
   last_message_at: string;
   items?: Pick<Item, "id" | "title" | "images" | "listing_type" | "price_per_day" | "sale_price" | "donate_to_ngo"> | null;
+  ride?: Pick<RidePost, "id" | "kind" | "vehicle" | "from_city" | "to_city" | "depart_date" | "depart_time" | "price_per_seat"> | null;
+  wanted?: Pick<WantedPost, "id" | "title" | "city" | "max_price_per_day"> | null;
   buyer?: Pick<Profile, "full_name"> | null;
   seller?: Pick<Profile, "full_name"> | null;
 };

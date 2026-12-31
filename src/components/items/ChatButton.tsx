@@ -4,34 +4,40 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-/** Opens (or reuses) the chat between the signed-in user and the person who listed this item. */
+/** Opens (or reuses) the chat between the signed-in user and the person who posted this item, ride or request. */
 export default function ChatButton({
-  itemId,
+  about,
   userId,
-  label = "💬 Chat with seller",
+  label,
 }: {
-  itemId: string;
+  about: { itemId: string } | { rideId: string } | { wantedId: string };
   userId: string | null;
-  label?: string;
+  label: string;
 }) {
+  const [column, id, page] =
+    "itemId" in about
+      ? (["item_id", about.itemId, "items"] as const)
+      : "rideId" in about
+        ? (["ride_id", about.rideId, "rides"] as const)
+        : (["wanted_id", about.wantedId, "wanted"] as const);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const open = async () => {
-    if (!userId) return router.push(`/login?next=/items/${itemId}`);
+    if (!userId) return router.push(`/login?next=/${page}/${id}`);
     setBusy(true);
     setError("");
     const { data: existing } = await supabase
       .from("conversations")
       .select("id")
-      .eq("item_id", itemId)
+      .eq(column, id)
       .eq("buyer_id", userId)
       .maybeSingle();
     if (existing) return router.push(`/chats/${existing.id}`);
     const { data, error } = await supabase
       .from("conversations")
-      .insert({ item_id: itemId, buyer_id: userId })
+      .insert({ [column]: id, buyer_id: userId })
       .select("id")
       .single();
     setBusy(false);

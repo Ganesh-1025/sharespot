@@ -7,7 +7,7 @@ export default function RideCard({ ride: r, responses }: { ride: RidePost; respo
   return (
     <Link href={`/rides/${r.id}`} className="card space-y-3 transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-center justify-between gap-2">
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${offer ? "bg-brand-100 text-brand-800" : "bg-brand-100 text-brand-800"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${offer ? "bg-ok-soft text-ok" : "bg-clay-soft text-stone-900"}`}>
           {offer ? `${VEHICLE_ICON[r.vehicle]} Seat${r.seats > 1 ? "s" : ""} offered` : "🙋 Ride wanted"}
         </span>
         {r.price_per_seat != null && (

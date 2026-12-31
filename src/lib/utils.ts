@@ -26,9 +26,9 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
 
 export const STATUS_STYLES: Record<string, string> = {
   requested: "bg-accent-100 text-accent-800",
-  approved: "bg-brand-100 text-brand-800",
+  approved: "bg-ok-soft text-ok",
   rejected: "bg-rose-100 text-rose-800",
-  active: "bg-brand-100 text-brand-800",
+  active: "bg-ok-soft text-ok",
   returned: "bg-stone-200 text-stone-700",
   cancelled: "bg-stone-100 text-stone-500",
 };
@@ -64,6 +64,12 @@ export function waLink(phone: string, text: string) {
 
 export const CONDITION_LABEL: Record<string, string> = { new: "New", like_new: "Like new", good: "Good", fair: "Fair" };
 
-/** Shared select for item chats with the item and both people. */
+/** Categories students need most. Their listings lead the home, rent and buy pages. Donations are for NGOs, so they do not count. */
+const COLLEGE = ["College", "Books"];
+export const isCollege = (i: { donate_to_ngo: boolean; categories?: { name: string } | null }) =>
+  !i.donate_to_ngo && COLLEGE.includes(i.categories?.name ?? "");
+export const collegeFirst = <T extends Parameters<typeof isCollege>[0]>(list: T[]) => [...list.filter(isCollege), ...list.filter((i) => !isCollege(i))];
+
+/** Shared select for chats with the item, ride or request they are about and both people. */
 export const CONVERSATION_SELECT =
-  "*, items(id, title, images, listing_type, price_per_day, sale_price, donate_to_ngo), buyer:profiles!conversations_buyer_id_fkey(full_name), seller:profiles!conversations_seller_id_fkey(full_name)";
+  "*, items(id, title, images, listing_type, price_per_day, sale_price, donate_to_ngo), ride:ride_posts(id, kind, vehicle, from_city, to_city, depart_date, depart_time, price_per_seat), wanted:wanted_posts(id, title, city, max_price_per_day), buyer:profiles!conversations_buyer_id_fkey(full_name), seller:profiles!conversations_seller_id_fkey(full_name)";

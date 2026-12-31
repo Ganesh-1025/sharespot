@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Item, Rating, UserRating, WantedOffer, WantedPost } from "@/lib/types";
-import { fmtDate, inr } from "@/lib/utils";
+import { fmtDate, inr, todayISO } from "@/lib/utils";
 import { useAuth } from "@/components/layout/AuthProvider";
 import PersonRating from "@/components/ratings/PersonRating";
 import WantedBadge from "@/components/items/WantedBadge";
 import ItemCard from "@/components/items/ItemCard";
 import SafeImg from "@/components/ui/SafeImg";
+import CategoryPicture from "@/components/ui/CategoryPicture";
+import ChatButton from "@/components/items/ChatButton";
 
 const OFFER_SELECT =
   "*, owner:profiles!wanted_offers_owner_id_fkey(full_name), items(id, title, images, price_per_day, city)";
@@ -26,6 +28,7 @@ export default function WantedDetail() {
   const [matches, setMatches] = useState<Item[]>([]);
   const [matchRatings, setMatchRatings] = useState<Record<string, Rating>>({});
   const [myItems, setMyItems] = useState<Item[]>([]);
+  const [chats, setChats] = useState<Record<string, string>>({}); // person who opened a chat about this request -> chat id
   const [pick, setPick] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +48,9 @@ export default function WantedDetail() {
     const { data: o } = await supabase.from("wanted_offers").select(OFFER_SELECT).eq("wanted_id", id).order("created_at");
     const offerList = (o ?? []) as WantedOffer[];
     setOffers(offerList);
+    // RLS: the poster gets every chat about this request.
+    const { data: cs } = await supabase.from("conversations").select("id, buyer_id").eq("wanted_id", id);
+    setChats(Object.fromEntries((cs ?? []).map((x: { id: string; buyer_id: string }) => [x.buyer_id, x.id])));
     const people = [...new Set([wp.user_id, ...offerList.map((x) => x.owner_id)])];
     const { data: ur } = await supabase.from("user_ratings").select("*").in("user_id", people);
     setRatings(Object.fromEntries((ur ?? []).map((x: UserRating) => [x.user_id, x])));
@@ -90,6 +96,7 @@ export default function WantedDetail() {
   if (!post) return <div className="h-60 animate-pulse rounded-2xl bg-stone-200" />;
 
   const isPoster = user?.id === post.user_id;
+  const expired = !!post.end_date && post.end_date < todayISO();
   const offered = new Set(offers.map((o) => o.item_id));
 
   const offer = async (e: React.FormEvent) => {
@@ -133,9 +140,11 @@ export default function WantedDetail() {
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-6">
         <Link href="/wanted" className="text-sm text-stone-500 hover:underline">← All requests</Link>
-        <div className="card space-y-3">
+        <div className="card overflow-hidden p-0 md:grid md:grid-cols-[1fr_1.4fr]">
+          <CategoryPicture name={post.categories?.name} icon={post.categories?.icon} className="h-48 w-full object-[88%_50%] md:h-full md:min-h-72" />
+          <div className="space-y-3 p-5 md:p-7">
           <div className="flex flex-wrap items-center gap-2">
-            <WantedBadge status={post.status} />
+            <WantedBadge status={post.status} endDate={post.end_date} />
             {post.categories && <span className="text-sm font-medium text-brand-700">{post.categories.icon} {post.categories.name}</span>}
           </div>
           <h1 className="text-2xl font-bold sm:text-3xl">{post.title}</h1>
@@ -153,6 +162,7 @@ export default function WantedDetail() {
           <p className="text-sm text-stone-500">
             Posted by <PersonRating userId={post.user_id} name={post.poster?.full_name} rating={ratings[post.user_id]} fallback="Renter" /> · {fmtDate(post.created_at)}
           </p>
+          </div>
         </div>
 
         {(isPoster || offers.length > 0) && (
@@ -174,7 +184,10 @@ export default function WantedDetail() {
                     {o.message && <p className="text-sm italic text-stone-500">“{o.message}”</p>}
                   </div>
                   {isPoster ? (
-                    <Link href={href} className="btn">Request this</Link>
+                    <div className="flex flex-wrap gap-2">
+                      {chats[o.owner_id] && <Link href={`/chats/${chats[o.owner_id]}`} className="btn-ghost">Chat</Link>}
+                      <Link href={href} className="btn">Request this</Link>
+                    </div>
                   ) : (
                     <button onClick={() => withdraw(o.id)} className="btn-ghost">Withdraw</button>
                   )}
@@ -198,6 +211,11 @@ export default function WantedDetail() {
         {isPoster ? (
           <div className="card space-y-2">
             <p className="rounded-xl bg-stone-100 p-3 text-sm">This is your request. When an owner offers a listing, open it and send a rental request as usual.</p>
+            {expired && post.status === "open" && (
+              <p className="text-sm text-stone-600">
+                These dates have passed, so it no longer shows in Wanted. Still need it? <Link href="/wanted/new" className="font-semibold text-brand-700 underline">Post it again</Link>.
+              </p>
+            )}
             {post.status === "open" ? (
               <>
                 <button onClick={() => setStatus("fulfilled")} className="btn w-full">Mark fulfilled</button>
@@ -211,6 +229,8 @@ export default function WantedDetail() {
           </div>
         ) : post.status !== "open" ? (
           <p className="card text-sm text-stone-600">This request is {post.status}. It no longer takes offers.</p>
+        ) : expired ? (
+          <p className="card text-sm text-stone-600">The dates for this request have passed. It no longer takes offers.</p>
         ) : !user ? (
           <div className="card space-y-2 text-center">
             <p className="text-sm text-stone-600">Have this item? Log in to offer it.</p>
@@ -240,6 +260,18 @@ export default function WantedDetail() {
               </>
             )}
           </form>
+        )}
+
+        {!isPoster && (offers.length > 0 || (post.status === "open" && !expired)) && (
+          <div className="card space-y-2">
+            <p className="text-sm text-stone-600">Not sure yours fits? Ask {post.poster?.full_name?.trim() || "the poster"} first.</p>
+            <ChatButton about={{ wantedId: post.id }} userId={user?.id ?? null} label="Chat about this request" />
+          </div>
+        )}
+        {isPoster && Object.keys(chats).length > 0 && (
+          <Link href="/chats" className="card block text-sm font-semibold hover:underline">
+            {Object.keys(chats).length} {Object.keys(chats).length > 1 ? "people are" : "person is"} chatting with you about this
+          </Link>
         )}
       </aside>
     </div>

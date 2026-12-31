@@ -52,19 +52,19 @@ export default function RidesList() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-gradient-to-br from-brand-800 to-brand-950 px-6 py-8 text-white sm:px-10">
+      <section className="hero bleed -mt-6 py-12">
         <div className="max-w-2xl space-y-2">
-          <h1 className="text-3xl font-bold">Ride share</h1>
-          <p className="text-brand-100">
+          <h1 className="text-3xl font-bold sm:text-5xl">Ride share</h1>
+          <p className="text-stone-800">
             Going somewhere on your bike with an empty seat? Post it and share the fuel cost. Need to get somewhere? Ask, and someone heading that way can take you.
           </p>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href={newHref("offer")} className="rounded-xl bg-accent-400 px-5 py-3 font-semibold text-brand-950 hover:bg-accent-300">
-            🏍️ I&apos;m going, offer a seat
+          <Link href={newHref("offer")} className="btn btn-pill">
+            Offer a seat
           </Link>
-          <Link href={newHref("request")} className="rounded-xl border border-white/30 px-5 py-3 font-semibold text-white hover:bg-white/10">
-            🙋 I need a ride
+          <Link href={newHref("request")} className="btn-ghost btn-pill">
+            I need a ride
           </Link>
         </div>
       </section>
@@ -97,7 +97,7 @@ export default function RidesList() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {rides.map((r) => (
           <RideCard key={r.id} ride={r} responses={counts[r.id] ?? 0} />
         ))}

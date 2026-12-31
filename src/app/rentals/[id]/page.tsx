@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Message, Rental } from "@/lib/types";
 import { fmtDate, inr, RENTAL_SELECT, STATUS_STYLES } from "@/lib/utils";
 import { useRequireAuth } from "@/lib/useRequireAuth";
+import Composer from "@/components/chat/Composer";
+import MessageList from "@/components/chat/MessageList";
 
 export default function RentalChat() {
   const { id } = useParams<{ id: string }>();
@@ -15,9 +17,6 @@ export default function RentalChat() {
   const [notFound, setNotFound] = useState(false);
   const [phone, setPhone] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
 
   const addMessage = (m: Message) =>
     setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m].sort((a, b) => a.id - b.id)));
@@ -59,25 +58,16 @@ export default function RentalChat() {
     };
   }, [id, user]);
 
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
-
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body || !user) return;
-    setSending(true);
+  const send = async (body: string) => {
+    if (!user) return "Log in again to continue.";
     const { data, error } = await supabase
       .from("messages")
       .insert({ rental_id: id, sender_id: user.id, body })
       .select()
       .single();
-    setSending(false);
-    if (!error && data) {
-      addMessage(data as Message);
-      setText("");
-    }
+    if (error) return error.message;
+    addMessage(data as Message);
+    return null;
   };
 
   if (!user) return null;
@@ -88,7 +78,7 @@ export default function RentalChat() {
   const other = iAmOwner ? rental.renter : rental.owner;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       <Link href="/dashboard" className="text-sm text-stone-500 hover:underline">← Back to dashboard</Link>
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -101,7 +91,7 @@ export default function RentalChat() {
           </p>
           <p className="text-sm text-stone-500">
             Chatting with {other?.full_name || (iAmOwner ? "renter" : "owner")} ({iAmOwner ? "renter" : "owner"})
-            {phone && <> · 📞 <a href={`tel:${phone}`} className="text-brand-700 underline">{phone}</a></>}
+            {phone && <> · Phone: <a href={`tel:${phone}`} className="text-brand-700 underline">{phone}</a></>}
           </p>
         </div>
         <span className={`rounded-full px-3 py-1 text-sm font-medium capitalize ${STATUS_STYLES[rental.status]}`}>
@@ -109,30 +99,9 @@ export default function RentalChat() {
         </span>
       </div>
 
-      <div className="card flex h-[60vh] flex-col p-0">
-        <div className="flex-1 space-y-2 overflow-y-auto p-4">
-          {messages.length === 0 && (
-            <p className="pt-10 text-center text-sm text-stone-400">No messages yet. Say hi and agree on pickup details.</p>
-          )}
-          {messages.map((m) => {
-            const mine = m.sender_id === user.id;
-            return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-stone-100"}`}>
-                  <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-0.5 text-[10px] ${mine ? "text-brand-100" : "text-stone-400"}`}>
-                    {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-          <div ref={bottom} />
-        </div>
-        <form onSubmit={send} className="flex gap-2 border-t border-stone-200 p-3">
-          <input className="input" placeholder="Type a message…" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
-          <button className="btn" disabled={sending || !text.trim()}>Send</button>
-        </form>
+      <div className="card flex h-[65vh] flex-col overflow-hidden p-0">
+        <MessageList messages={messages} meId={user.id} empty="No messages yet. Say hi and agree on pickup details." />
+        <Composer onSend={send} />
       </div>
     </div>
   );

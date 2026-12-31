@@ -4,36 +4,30 @@ import { inr } from "@/lib/utils";
 import SafeImg from "@/components/ui/SafeImg";
 
 /**
- * Three real listings stacked and overlapped on the right of a hero panel.
- * Overlap and offset shadows give the flat spruce panel depth without any motion.
+ * Three real listings standing at stepped heights on the right of a hero panel.
  * Hidden below xl, where the hero is a single column.
  */
 export default function HeroPhotos({ items, mode }: { items: Item[]; mode: "rent" | "sale" }) {
   const picks = items.filter((i) => i.images?.[0]).slice(0, 3);
   if (picks.length < 3) return null;
-
-  const place = [
-    "left-0 top-7 -rotate-6 w-48",
-    "right-2 top-4 rotate-3 w-52 z-10",
-    "left-[26%] bottom-3 rotate-[-2deg] w-52 z-20",
-  ];
+  const step = ["mb-0", "mb-10", "mb-5"];
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] xl:block">
+    <div aria-hidden className="absolute inset-y-0 right-[var(--gutter)] hidden w-[38%] max-w-[36rem] items-end gap-3 pb-10 xl:flex">
       {picks.map((item, i) => (
         <Link
           key={item.id}
           href={`/items/${item.id}`}
           tabIndex={-1}
-          className={`pointer-events-auto absolute overflow-hidden rounded-2xl bg-white p-1.5 transition-transform duration-200 [transition-timing-function:var(--ease-out)] hover:-translate-y-1 ${place[i]}`}
-          style={{ boxShadow: "var(--e3)" }}
+          className={`min-w-0 flex-1 rounded-xl bg-white p-1.5 transition-transform duration-200 [transition-timing-function:var(--ease-out)] hover:-translate-y-1 ${step[i]}`}
+          style={{ boxShadow: "var(--e2)" }}
         >
-          <SafeImg src={item.images[0]} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" />
-          <div className="flex items-baseline justify-between gap-2 px-1.5 pb-0.5 pt-1.5 text-stone-900">
-            <span className="line-clamp-1 text-xs font-semibold">{item.title}</span>
-            <span className="tabular shrink-0 text-xs font-bold text-brand-700">
+          <SafeImg src={item.images[0]} alt="" className="aspect-[4/5] w-full rounded-lg bg-stone-100 object-cover" />
+          <div className="px-1.5 pb-1 pt-2">
+            <p className="line-clamp-1 text-xs text-stone-600">{item.title}</p>
+            <p className="tabular text-sm font-bold">
               {mode === "sale" ? inr(item.sale_price ?? 0) : `${inr(item.price_per_day)}/day`}
-            </span>
+            </p>
           </div>
         </Link>
       ))}

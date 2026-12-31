@@ -1,21 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Category, Item, Rating } from "@/lib/types";
-import { distanceKm } from "@/lib/utils";
+import { collegeFirst, distanceKm } from "@/lib/utils";
 import ItemCard from "@/components/items/ItemCard";
+import Filters, { emptyFilters, inPriceRange, RENT_STOPS } from "@/components/items/Filters";
 import RecentlyViewed from "@/components/home/RecentlyViewed";
-import MarketTabs from "@/components/layout/MarketTabs";
 import HeroPhotos from "@/components/home/HeroPhotos";
 import { ItemsMap } from "@/components/maps";
 import { useAuth } from "@/components/layout/AuthProvider";
 
-type Sort = "newest" | "top_rated" | "price_asc" | "price_desc" | "nearest";
+type Sort = "college" | "newest" | "top_rated" | "price_asc" | "price_desc" | "nearest";
 
+/** useSearchParams needs a Suspense boundary for the static build. */
 export default function RentPage() {
+  return (
+    <Suspense>
+      <RentMarket />
+    </Suspense>
+  );
+}
+
+function RentMarket() {
   const { user } = useAuth();
+  const params = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [ratings, setRatings] = useState<Record<string, Rating>>({});
@@ -23,9 +34,9 @@ export default function RentPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<number | null>(null);
+  const [filters, setFilters] = useState(emptyFilters(RENT_STOPS));
   const [city, setCity] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
+  const [sort, setSort] = useState<Sort>("college");
   const [view, setView] = useState<"grid" | "map">("grid");
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [locError, setLocError] = useState("");
@@ -36,8 +47,23 @@ export default function RentPage() {
     supabase
       .from("categories")
       .select("*")
+      .order("position")
       .order("id")
       .then(({ data }) => setCategories(data ?? []));
+  }, []);
+
+  // Links from the home page and the top bar: /rent?category=3 and /rent?q=drill start fresh, with only that filter on.
+  useEffect(() => {
+    const text = params.get("q") ?? "";
+    setQ(text);
+    setQuery(text);
+    setFilters({ ...emptyFilters(RENT_STOPS), category: Number(params.get("category")) || null });
+    setBundlesOnly(false);
+    setNgoOnly(false);
+  }, [params]);
+
+  useEffect(() => {
+    if (window.location.hash === "#search") document.getElementById("search")?.focus();
   }, []);
 
   useEffect(() => {
@@ -51,7 +77,6 @@ export default function RentPage() {
       .order("created_at", { ascending: false })
       .limit(200);
     if (query) req = req.ilike("title", `%${query}%`);
-    if (category) req = req.eq("category_id", category);
     if (city.trim()) req = req.ilike("city", `%${city.trim()}%`);
     if (ngoOnly) req = req.eq("donate_to_ngo", true);
     if (bundlesOnly) req = req.not("bundle_contents", "is", null);
@@ -74,7 +99,7 @@ export default function RentPage() {
     return () => {
       cancelled = true;
     };
-  }, [query, category, city, ngoOnly, bundlesOnly]);
+  }, [query, city, ngoOnly, bundlesOnly]);
 
   const locate = () => {
     setLocError("");
@@ -88,8 +113,18 @@ export default function RentPage() {
     );
   };
 
+  // Price and rating narrow first, so the category counts in the panel match what a click would show.
+  const priced = useMemo(
+    () =>
+      items.filter(
+        (i) => inPriceRange(i.price_per_day, filters.price, RENT_STOPS) && (!filters.minRating || Number(ratings[i.id]?.avg_rating ?? 0) >= filters.minRating)
+      ),
+    [items, filters.price, filters.minRating, ratings]
+  );
+  const shown = useMemo(() => (filters.category ? priced.filter((i) => i.category_id === filters.category) : priced), [priced, filters.category]);
+
   const sorted = useMemo(() => {
-    const withDist = items.map((i) => ({
+    const withDist = (sort === "college" ? collegeFirst(shown) : shown).map((i) => ({
       item: i,
       dist: me && i.lat != null && i.lng != null ? distanceKm(me.lat, me.lng, i.lat, i.lng) : undefined,
     }));
@@ -101,25 +136,16 @@ export default function RentPage() {
     }
     if (sort === "nearest") withDist.sort((a, b) => (a.dist ?? Infinity) - (b.dist ?? Infinity));
     return withDist;
-  }, [items, sort, me, ratings]);
+  }, [shown, sort, me, ratings]);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <MarketTabs />
-        {/* Small shortcuts in place of the old full-width request and ride-share banners. */}
-        <nav aria-label="More ways to share" className="flex flex-wrap gap-2 text-sm">
-          <Link href="/wanted/new" className="chip">📝 Post a request</Link>
-          <Link href="/rides" className="chip">🏍️ Find or offer a ride</Link>
-        </nav>
-      </div>
-
-      <section className="hero px-6 py-10 sm:px-10 sm:py-14 xl:min-h-[372px]">
-        <h1 className="max-w-xl text-3xl font-bold leading-[1.05] sm:text-5xl xl:max-w-[56%] xl:text-[2.75rem]">
+      <section className="hero bleed -mt-6 py-14 xl:min-h-[26rem] xl:py-20">
+        <h1 className="max-w-xl text-3xl font-bold leading-[1.08] sm:text-5xl xl:max-w-[56%] xl:text-[2.75rem]">
           Rent anything you need, from people nearby.
         </h1>
-        <p className="mt-4 max-w-lg text-brand-100 xl:max-w-[52%]">
-          Books, cameras, tools, furniture and more. Earn from the things you own while they sit idle.
+        <p className="mt-4 max-w-lg text-stone-800 xl:max-w-[52%]">
+          Lab aprons, calculators, drafters, books and more. Earn from the things you own while they sit idle.
         </p>
         <form
           onSubmit={(e) => {
@@ -131,8 +157,8 @@ export default function RentPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="What do you want to rent? e.g. DSLR, drill, novel"
-            aria-label="Search" className="flex-1"
+            placeholder="What do you want to rent? e.g. apron, Casio, drafter"
+            aria-label="Search" id="search" className="flex-1"
           />
           <input
             value={city}
@@ -143,59 +169,43 @@ export default function RentPage() {
           <button>Search</button>
         </form>
         {!user && (
-          <p className="mt-4 text-sm text-brand-100">
+          <p className="mt-4 text-sm text-stone-800">
             Have something to lend?{" "}
-            <Link href="/login" className="font-semibold text-accent-300 underline hover:text-accent-200">
+            <Link href="/login" className="font-semibold text-stone-900 underline">
               Sign up and list it free
             </Link>
           </p>
         )}
-        <HeroPhotos items={items} mode="rent" />
+        <HeroPhotos items={collegeFirst(items)} mode="rent" />
       </section>
 
-      <section className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button
-          onClick={() => setCategory(null)}
-          className={`chip ${category === null ? "chip-on" : ""}`}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setNgoOnly((v) => !v)}
-          className={`chip ${ngoOnly ? "chip-on" : ""}`}
-        >
-          🎁 Donations for NGOs
-        </button>
-        <button
-          onClick={() => setBundlesOnly((v) => !v)}
-          className={`chip ${bundlesOnly ? "chip-on" : ""}`}
-        >
-          📦 Bundles
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c.id}
-            onClick={() => setCategory(c.id === category ? null : c.id)}
-            className={`chip ${category === c.id ? "chip-on" : ""}`}
-          >
-            {c.icon} {c.name}
-          </button>
-        ))}
-      </section>
-
-      <RecentlyViewed />
-
-      <section className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
+      <Filters
+        value={filters}
+        onChange={setFilters}
+        stops={RENT_STOPS}
+        unit="/day"
+        categories={categories}
+        items={priced}
+        kinds={[
+          { label: "Bundles", on: bundlesOnly, toggle: () => setBundlesOnly((v) => !v) },
+          { label: "Donations for NGOs", on: ngoOnly, toggle: () => setNgoOnly((v) => !v) },
+        ]}
+        showRating
+        resultCount={shown.length}
+      />
+      <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold">
-            {loading ? "Loading items…" : `${items.length} item${items.length === 1 ? "" : "s"}`}
+            {loading ? "Loading items…" : `${shown.length} item${shown.length === 1 ? "" : "s"}`}
             {query && <span className="font-normal text-stone-500"> for “{query}”</span>}
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={locate} className="btn-ghost">
-              📍 Near me
+              Near me
             </button>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="input !w-auto">
+              <option value="college">College first</option>
               <option value="newest">Newest</option>
               <option value="top_rated">Top rated</option>
               <option value="price_asc">Price: low to high</option>
@@ -204,12 +214,12 @@ export default function RentPage() {
                 Nearest
               </option>
             </select>
-            <div className="flex rounded-xl border border-stone-300 bg-white p-0.5 text-sm">
+            <div className="flex rounded-lg border border-stone-300 bg-white p-0.5 text-sm">
               {(["grid", "map"] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => setView(v)}
-                  className={`rounded-lg px-3 py-1.5 font-medium capitalize ${
+                  className={`rounded-md px-3 py-1.5 font-medium capitalize ${
                     view === v ? "bg-brand-600 text-white" : "text-stone-600"
                   }`}
                 >
@@ -222,20 +232,13 @@ export default function RentPage() {
         {locError && <p className="text-sm text-rose-600">{locError}</p>}
 
         {view === "map" ? (
-          <ItemsMap items={items} me={me} />
-        ) : !loading && items.length === 0 ? (
+          <ItemsMap items={shown} me={me} />
+        ) : !loading && shown.length === 0 ? (
           <div className="card text-center text-stone-500">
-            No items found.{" "}
-            {user ? (
-              <Link href="/items/new" className="font-semibold text-brand-700 underline">
-                List the first one
-              </Link>
-            ) : (
-              "Try another search."
-            )}
+            No items match. Try a wider price range, another category, or <Link href="/wanted/new" className="font-semibold text-brand-700 underline">ask for it in Wanted</Link>.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {loading
               ? Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-stone-200" />
@@ -246,6 +249,9 @@ export default function RentPage() {
           </div>
         )}
       </section>
+      </div>
+
+      <RecentlyViewed />
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import Landing from "@/components/landing/Landing";
+import HomePage from "@/components/home/HomePage";
 
-/** Home: the ShareSpot landing page. The rent marketplace itself lives at /rent. */
+/** Home page. The rent marketplace itself lives at /rent. */
 export default function Home() {
-  return <Landing />;
+  return <HomePage />;
 }

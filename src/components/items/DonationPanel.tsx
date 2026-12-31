@@ -8,7 +8,7 @@ import { fmtDate, waLink } from "@/lib/utils";
 
 const STATUS_STYLE: Record<DonationRequest["status"], string> = {
   pending: "bg-accent-100 text-accent-800",
-  accepted: "bg-brand-100 text-brand-800",
+  accepted: "bg-ok-soft text-ok",
   declined: "bg-stone-100 text-stone-500",
 };
 
@@ -95,7 +95,7 @@ export default function DonationPanel({
   return (
     <div className="card space-y-4">
       <div>
-        <p className="text-2xl font-bold text-brand-700">🎁 Free donation</p>
+        <p className="text-2xl font-bold text-brand-700">Free donation</p>
         <p className="text-sm text-stone-600">The owner is giving this away to an NGO. No rent, no deposit, nothing to return.</p>
       </div>
 

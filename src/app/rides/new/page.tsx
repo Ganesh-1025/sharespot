@@ -78,8 +78,8 @@ function NewRideForm() {
     <form onSubmit={submit} className="card mx-auto max-w-xl space-y-4">
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
         {([
-          ["offer", "🏍️ I'm going, offer a seat"],
-          ["request", "🙋 I need a ride"],
+          ["offer", "I'm going, offer a seat"],
+          ["request", "I need a ride"],
         ] as [RideKind, string][]).map(([k, label]) => (
           <button
             type="button"

@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { RidePost, RideResponse, UserRating } from "@/lib/types";
-import { fmtDate, fmtTime, inr, VEHICLE_ICON, waLink } from "@/lib/utils";
+import { fmtDate, fmtTime, inr, todayISO, VEHICLE_ICON, waLink } from "@/lib/utils";
 import { useAuth } from "@/components/layout/AuthProvider";
 import PersonRating from "@/components/ratings/PersonRating";
+import ChatButton from "@/components/items/ChatButton";
 
 const STATUS_STYLE: Record<RideResponse["status"], string> = {
   pending: "bg-accent-100 text-accent-800",
-  accepted: "bg-brand-100 text-brand-800",
+  accepted: "bg-ok-soft text-ok",
   declined: "bg-stone-100 text-stone-500",
 };
 
@@ -24,6 +25,7 @@ export default function RideDetail() {
   const [responses, setResponses] = useState<RideResponse[]>([]);
   const [ratings, setRatings] = useState<Record<string, UserRating>>({});
   const [posterPhone, setPosterPhone] = useState<string | null>(null);
+  const [chats, setChats] = useState<Record<string, string>>({}); // person who opened a chat about this ride -> chat id
   const [seats, setSeats] = useState(1);
   const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
@@ -47,6 +49,9 @@ export default function RideDetail() {
     // RLS: the poster's phone comes back only for the poster or an accepted rider.
     const { data: c } = await supabase.from("ride_post_contacts").select("phone").eq("ride_id", id).maybeSingle();
     setPosterPhone(c?.phone ?? null);
+    // RLS: the poster gets every chat about this ride.
+    const { data: cs } = await supabase.from("conversations").select("id, buyer_id").eq("ride_id", id);
+    setChats(Object.fromEntries((cs ?? []).map((x: { id: string; buyer_id: string }) => [x.buyer_id, x.id])));
     const people = [...new Set([ride.user_id, ...list.map((x) => x.user_id)])];
     const { data: ur } = await supabase.from("user_ratings").select("*").in("user_id", people);
     setRatings(Object.fromEntries((ur ?? []).map((x: UserRating) => [x.user_id, x])));
@@ -60,6 +65,7 @@ export default function RideDetail() {
   if (!ride) return <div className="h-60 animate-pulse rounded-2xl bg-stone-200" />;
 
   const offer = ride.kind === "offer";
+  const past = ride.depart_date < todayISO();
   const isPoster = user?.id === ride.user_id;
   const mine = !isPoster ? responses.find((r) => r.user_id === user?.id) : undefined;
   const route = `${ride.from_city} → ${ride.to_city}`;
@@ -118,9 +124,10 @@ export default function RideDetail() {
 
         <div className="card space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${offer ? "bg-brand-100 text-brand-800" : "bg-brand-100 text-brand-800"}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${offer ? "bg-ok-soft text-ok" : "bg-clay-soft text-stone-900"}`}>
               {offer ? `${VEHICLE_ICON[ride.vehicle]} Seat offered` : "🙋 Ride wanted"}
             </span>
+            {past && ride.status === "open" && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">Date passed</span>}
             {ride.status !== "open" && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium capitalize text-stone-600">{ride.status}</span>}
           </div>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold sm:text-3xl">
@@ -160,6 +167,7 @@ export default function RideDetail() {
                 <div className="flex flex-wrap gap-2">
                   {r.status !== "accepted" && <button onClick={() => decide(r.id, "accepted")} className="btn">Accept</button>}
                   {r.status !== "declined" && <button onClick={() => decide(r.id, "declined")} className="btn-ghost">Decline</button>}
+                  {chats[r.user_id] && <Link href={`/chats/${chats[r.user_id]}`} className="btn-ghost">Chat</Link>}
                 </div>
               </div>
             ))}
@@ -204,6 +212,8 @@ export default function RideDetail() {
           </div>
         ) : ride.status !== "open" ? (
           <p className="card text-sm text-stone-600">This {offer ? "ride" : "request"} is {ride.status}. It no longer takes responses.</p>
+        ) : past ? (
+          <p className="card text-sm text-stone-600">The date for this {offer ? "ride" : "request"} has passed. It no longer takes responses.</p>
         ) : !user ? (
           <div className="card space-y-2 text-center">
             <p className="text-sm text-stone-600">{offer ? "Going the same way?" : "Heading that way?"} Log in to respond.</p>
@@ -231,6 +241,18 @@ export default function RideDetail() {
             {error && <p className="text-sm text-rose-600">{error}</p>}
             <button className="btn w-full" disabled={busy}>{busy ? "Sending…" : offer ? "Request a seat" : "Offer a ride"}</button>
           </form>
+        )}
+
+        {!isPoster && (mine || (ride.status === "open" && !past)) && (
+          <div className="card space-y-2">
+            <p className="text-sm text-stone-600">Questions first? Message {ride.poster?.full_name?.trim() || "the poster"} here. Your number stays private.</p>
+            <ChatButton about={{ rideId: ride.id }} userId={user?.id ?? null} label={offer ? "Chat about this ride" : "Chat with them"} />
+          </div>
+        )}
+        {isPoster && Object.keys(chats).length > 0 && (
+          <Link href="/chats" className="card block text-sm font-semibold hover:underline">
+            {Object.keys(chats).length} {Object.keys(chats).length > 1 ? "people are" : "person is"} chatting with you about this
+          </Link>
         )}
 
         <div className="card space-y-1 text-sm text-stone-600">

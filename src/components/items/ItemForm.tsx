@@ -52,6 +52,7 @@ export default function ItemForm({ existing }: { existing?: Item }) {
     supabase
       .from("categories")
       .select("*")
+      .order("position")
       .order("id")
       .then(({ data }) => setCategories(data ?? []));
   }, []);
@@ -134,7 +135,7 @@ export default function ItemForm({ existing }: { existing?: Item }) {
       <div className="card space-y-4">
         <div>
           <label className="label">Title</label>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Canon EOS 200D with 18-55mm lens" />
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Casio fx-991ES calculator" />
         </div>
         <div>
           <label className="label">Category</label>
@@ -155,9 +156,9 @@ export default function ItemForm({ existing }: { existing?: Item }) {
           <label className="label">What do you want to do?</label>
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1">
             {([
-              ["rent", "📅 Rent it out"],
-              ["sale", "🏷️ Sell it"],
-              ["donate", "🎁 Donate to NGO"],
+              ["rent", "Rent it out"],
+              ["sale", "Sell it"],
+              ["donate", "Donate to NGO"],
             ] as [Mode, string][]).map(([m, label]) => (
               <button
                 type="button"
@@ -264,7 +265,7 @@ export default function ItemForm({ existing }: { existing?: Item }) {
           <div className="mb-1 flex items-center justify-between">
             <span className="label !mb-0">Pickup location</span>
             <button type="button" onClick={useMyLocation} className="text-sm font-semibold text-brand-700">
-              📍 Use my location
+              Use my location
             </button>
           </div>
           <PinMap lat={lat} lng={lng} onPick={(a, b) => { setLat(a); setLng(b); }} height={320} />

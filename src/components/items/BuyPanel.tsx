@@ -9,7 +9,7 @@ import PersonRating from "@/components/ratings/PersonRating";
 
 const STATUS_STYLE: Record<PurchaseRequest["status"], string> = {
   pending: "bg-accent-100 text-accent-800",
-  accepted: "bg-brand-100 text-brand-800",
+  accepted: "bg-ok-soft text-ok",
   declined: "bg-stone-100 text-stone-500",
 };
 

@@ -105,7 +105,7 @@ export default function ProfilePage() {
                 <label className="label">Registration number (NGO Darpan ID or 12A/80G)</label>
                 <input className="input" value={ngoReg} onChange={(e) => setNgoReg(e.target.value)} maxLength={60} required />
               </div>
-              <p className={`rounded-lg px-3 py-2 text-sm ${verified ? "bg-brand-600 text-white" : "bg-accent-100 text-accent-900"}`}>
+              <p className={`rounded-lg px-3 py-2 text-sm ${verified ? "bg-ok-soft text-ok" : "bg-accent-100 text-accent-900"}`}>
                 {verified ? "✓ Verified NGO" : "Pending verification. The ShareSpot team checks your registration before you can ask for donations."}
               </p>
             </>

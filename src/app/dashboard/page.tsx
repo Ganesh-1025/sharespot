@@ -237,7 +237,7 @@ export default function Dashboard() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href={`/wanted/${w.id}`} className="font-semibold hover:underline">{w.title}</Link>
-                    <WantedBadge status={w.status} />
+                    <WantedBadge status={w.status} endDate={w.end_date} />
                   </div>
                   <p className="text-sm text-stone-500">
                     {w.categories ? `${w.categories.icon} ${w.categories.name} · ` : ""}
@@ -316,7 +316,7 @@ function DonationList({ requests, userId }: { requests: DonationRequest[]; userI
         No donations yet. Tick &quot;Donate this to an NGO&quot; when you <Link href="/items/new" className="font-semibold text-brand-700 underline">list an item</Link> to give it away.
       </div>
     );
-  const style = { pending: "bg-accent-100 text-accent-800", accepted: "bg-brand-100 text-brand-800", declined: "bg-stone-100 text-stone-500" };
+  const style = { pending: "bg-accent-100 text-accent-800", accepted: "bg-ok-soft text-ok", declined: "bg-stone-100 text-stone-500" };
   return (
     <div className="space-y-3">
       {requests.map((r) => {
@@ -346,7 +346,7 @@ function TradeList({ offers, userId }: { offers: PurchaseRequest[]; userId: stri
         <Link href="/items/new?type=sale" className="font-semibold text-brand-700 underline">sell something</Link>.
       </div>
     );
-  const style = { pending: "bg-accent-100 text-accent-800", accepted: "bg-brand-100 text-brand-800", declined: "bg-stone-100 text-stone-500" };
+  const style = { pending: "bg-accent-100 text-accent-800", accepted: "bg-ok-soft text-ok", declined: "bg-stone-100 text-stone-500" };
   return (
     <div className="space-y-3">
       {offers.map((o) => {

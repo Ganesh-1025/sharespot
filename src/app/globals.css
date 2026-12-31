@@ -4,57 +4,78 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 /*
- * ShareSpot palette, 60-30-10 rule:
- *   60%  base    warm cream page + white cards + stone neutrals (text, borders)
- *   30%  brand   deep spruce: navbar logo, hero panels, headings, tabs, prices, links
- *   10%  accent  saffron: primary buttons, stars, the one thing to click
+ * ShareSpot palette: warm paper, warm black, one clay accent.
+ *   page    cream ground of every page
+ *   panel   a step darker: hero panels and every other band, so neighbouring sections stay apart
+ *   clay    the one accent: active tab, step numbers, icons on dark, the closing band. Text on it is ink
+ *   signal  darker clay for small white-on-colour badges ("Sold")
+ *   brand   warm black: buttons, prices, links
+ *   accent  amber: stars and "pending" states only
+ *   ok      green: bundles, donations, like-new items, accepted states
  * rose is kept only for errors and destructive actions.
  */
 @theme {
-  --color-base: #f7f4ee;
+  --color-page: #faf9f5;
+  --color-panel: #f0eee6;
+  --color-panel-deep: #e6e2d5;
+  --color-clay: #d97757;
+  --color-clay-soft: #f5e1d8;
+  --color-signal: #b5532f;
+  --color-ok: #1f7a55;
+  --color-ok-soft: #dcefe5;
 
-  --color-brand-50: #eef6f6;
-  --color-brand-100: #d5e9ea;
-  --color-brand-200: #add3d5;
-  --color-brand-300: #7db6ba;
-  --color-brand-400: #4e979d;
-  --color-brand-500: #2f7c83;
-  --color-brand-600: #22656c;
-  --color-brand-700: #1c5258;
-  --color-brand-800: #18434a;
-  --color-brand-900: #14373d;
-  --color-brand-950: #0b2226;
+  /* Neutrals, tinted warm to match the page. */
+  --color-stone-50: #f7f5ef;
+  --color-stone-100: #f0eee6;
+  --color-stone-200: #e5e2d6;
+  --color-stone-300: #d1cdbf;
+  --color-stone-400: #716f67;
+  --color-stone-500: #66645c;
+  --color-stone-600: #524f49;
+  --color-stone-700: #3d3d3a;
+  --color-stone-800: #2f2e2b;
+  --color-stone-900: #1f1e1d;
+
+  --color-brand-50: #f7f5ef;
+  --color-brand-100: #ebe8dd;
+  --color-brand-200: #dcd8ca;
+  --color-brand-300: #bab5a5;
+  --color-brand-400: #8f8b7f;
+  --color-brand-500: #66645c;
+  --color-brand-600: #262624;
+  --color-brand-700: #262624;
+  --color-brand-800: #232220;
+  --color-brand-900: #1f1e1d;
+  --color-brand-950: #141413;
 
   --color-accent-50: #fef8ec;
   --color-accent-100: #fdeecf;
   --color-accent-200: #fadb9e;
   --color-accent-300: #f7c76b;
-  --color-accent-400: #f4b23e;
-  --color-accent-500: #ee9b1f;
-  --color-accent-600: #d47d14;
-  --color-accent-700: #b05f13;
-  --color-accent-800: #8e4b16;
-  --color-accent-900: #753f16;
-  --color-accent-950: #432008;
+  --color-accent-400: #f0a02c;
+  --color-accent-500: #e08a17;
+  --color-accent-600: #c47212;
+  --color-accent-700: #a05a12;
+  --color-accent-800: #824816;
+  --color-accent-900: #6b3c15;
+  --color-accent-950: #3d2008;
 }
 
-/* Ink tinted toward spruce, never flat grey. Shadows tinted the same way. */
 :root {
-  --ink: #17262a;
-  --ink-soft: #55656a;
+  --ink: #1f1e1d;
+  --ink-soft: #5e5c54;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --e1: 0 1px 2px rgb(20 55 61 / 0.06), 0 2px 6px -2px rgb(20 55 61 / 0.08);
-  --e2: 0 2px 4px rgb(20 55 61 / 0.06), 0 10px 24px -8px rgb(20 55 61 / 0.18);
-  --e3: 0 4px 8px rgb(20 55 61 / 0.08), 0 24px 48px -16px rgb(20 55 61 / 0.32);
-  --edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --gutter: clamp(1rem, 3.2vw, 4rem); /* the only space between content and the edge of the window */
+  --e1: 0 1px 2px rgb(60 50 35 / 0.05), 0 3px 10px -4px rgb(60 50 35 / 0.1);
+  --e2: 0 2px 4px rgb(60 50 35 / 0.05), 0 16px 32px -12px rgb(60 50 35 / 0.24);
+  --e3: 0 4px 8px rgb(60 50 35 / 0.06), 0 28px 56px -20px rgb(60 50 35 / 0.34);
 }
 
 body {
-  background: var(--color-base);
+  background: var(--color-page);
   color: var(--ink);
 }
 
@@ -73,15 +94,15 @@ p {
 
 /* Browser surfaces: selection, caret, focus, scrollbar, links, numbers. */
 ::selection {
-  background: var(--color-accent-200);
-  color: var(--color-brand-950);
+  background: var(--color-brand-900);
+  color: #fff;
 }
 html {
   caret-color: var(--color-brand-600);
   scrollbar-color: var(--color-brand-300) transparent;
 }
 :focus-visible {
-  outline: 2px solid var(--color-accent-500);
+  outline: 2px solid var(--color-brand-900);
   outline-offset: 2px;
 }
 a {
@@ -92,75 +113,152 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+/* In the components layer, so a utility on the element (rounded-full, w-full) always wins. */
+@layer components {
 .input {
-  @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-stone-400 hover:border-stone-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-stone-400 hover:border-stone-400 focus:border-brand-900 focus:ring-4 focus:ring-stone-900/10;
 }
 .label {
   @apply mb-1 block text-sm font-medium text-stone-700;
 }
+
+/* Buttons: solid ink, outlined, destructive. Pills are for hero panels only (.btn-pill). */
 .btn {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent-400 px-4 py-2 text-sm font-semibold text-brand-950 transition-[transform,background-color,box-shadow] duration-150 hover:bg-accent-300 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
-  box-shadow: var(--e1), inset 0 1px 0 rgb(255 255 255 / 0.45);
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-brand-900 bg-brand-900 px-4 py-2 text-sm font-semibold text-white transition-[transform,background-color,box-shadow] duration-150 hover:bg-stone-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
 }
 .btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-[transform,background-color,border-color] duration-150 hover:border-stone-400 hover:bg-stone-50 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 transition-[transform,background-color,border-color] duration-150 hover:border-brand-900 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
 }
 .btn-danger {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition-[transform,background-color] duration-150 hover:bg-rose-50 active:scale-[0.97] disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition-[transform,background-color] duration-150 hover:bg-rose-50 active:scale-[0.97] disabled:opacity-50;
 }
 .btn,
 .btn-ghost,
 .btn-danger {
   transition-timing-function: var(--ease-out);
 }
+.btn-pill {
+  @apply rounded-full px-6 py-3;
+}
 .card {
-  @apply rounded-2xl border border-stone-200/80 bg-white p-5;
-  box-shadow: var(--e1), var(--edge);
+  @apply rounded-xl border border-stone-200 bg-white p-5;
+  box-shadow: var(--e1);
 }
 
 /* Filter pills on the marketplace pages. */
 .chip {
-  @apply shrink-0 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-[background-color,border-color,color,transform] duration-150 hover:border-brand-300 hover:text-brand-800 active:scale-[0.97];
+  @apply shrink-0 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-[background-color,border-color,color,transform] duration-150 hover:border-brand-900 hover:text-brand-900 active:scale-[0.97];
   transition-timing-function: var(--ease-out);
 }
 .chip-on {
-  @apply border-brand-800 bg-brand-800 text-white hover:border-brand-800 hover:text-white;
+  @apply border-brand-900 bg-brand-900 text-white hover:text-white;
 }
 
-/* Spruce hero panel: soft light from the top right, fine grain so the dark ground does not band. */
-.hero {
-  @apply relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white;
-  background-image:
-    radial-gradient(120% 90% at 100% 0%, var(--color-brand-700) 0%, transparent 60%),
-    radial-gradient(80% 70% at 0% 100%, var(--color-brand-950) 0%, transparent 70%);
-  box-shadow: var(--e3);
+/* Small flags on photos. */
+.badge {
+  @apply inline-block rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-white;
 }
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.07;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+/* Runs an element out to both edges of the window while its content stays on the gutter. */
+.bleed {
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+}
+
+/* Hero panel with a band of soft light across it. */
+.hero {
+  @apply relative isolate overflow-hidden bg-panel text-stone-900;
+  background-image: linear-gradient(112deg, transparent 34%, rgb(255 255 255 / 0.45) 44% 56%, transparent 66%);
 }
 /* The search bar inside a hero: one white surface with fields separated by hairlines. */
 .hero-search {
-  @apply flex max-w-2xl flex-col gap-2 rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/15 sm:flex-row sm:gap-0 sm:bg-white sm:ring-0;
-  box-shadow: var(--e2);
+  @apply flex max-w-2xl flex-col gap-2 rounded-2xl sm:flex-row sm:gap-0 sm:rounded-full sm:bg-white sm:p-1.5;
+}
+@media (min-width: 40rem) {
+  .hero-search {
+    box-shadow: var(--e2);
+  }
 }
 .hero-search input {
-  @apply min-w-0 rounded-xl bg-white px-4 py-3 text-stone-900 outline-none placeholder:text-stone-400 focus-visible:outline-none sm:rounded-none sm:bg-transparent;
+  @apply min-w-0 rounded-lg bg-white px-5 py-3 text-stone-900 outline-none placeholder:text-stone-400 focus-visible:outline-none sm:rounded-full sm:bg-transparent;
 }
 .hero-search input + input {
-  @apply sm:border-l sm:border-stone-200;
+  @apply sm:rounded-none sm:border-l sm:border-stone-200;
 }
 .hero-search button {
-  @apply rounded-xl bg-accent-400 px-6 py-3 font-semibold text-brand-950 transition-[transform,background-color] duration-150 hover:bg-accent-300 active:scale-[0.97];
+  @apply rounded-lg bg-brand-900 px-6 py-3 font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-stone-700 active:scale-[0.97] sm:rounded-full;
 }
 .hero-search:focus-within {
-  @apply ring-2 ring-accent-400;
+  @apply ring-2 ring-brand-900;
+}
+}
+
+/* Two of these sit on top of each other to make a price range. Only the handles take the pointer. */
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  background: var(--color-brand-900);
+  box-shadow: 0 0 0 1px var(--color-stone-300), var(--e1);
+  cursor: grab;
+}
+.range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  background: var(--color-brand-900);
+  box-shadow: 0 0 0 1px var(--color-stone-300), var(--e1);
+  cursor: grab;
+}
+.range:focus-visible {
+  outline: none;
+}
+.range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-clay);
+  outline-offset: 2px;
+}
+
+/* Bottom sheet on phones. */
+.sheet::backdrop {
+  background: rgb(31 30 29 / 0.5);
+}
+.sheet[open] {
+  animation: sheet-up 0.28s var(--ease-out);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* The one page-load moment: the still life settles onto its plinths. */
+.still-life {
+  animation: settle 0.9s var(--ease-out) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

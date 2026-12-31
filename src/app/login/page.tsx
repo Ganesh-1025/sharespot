@@ -51,8 +51,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="card space-y-5">
+    <div className="bleed -mb-16 -mt-6 grid lg:min-h-[calc(100vh-6rem)] lg:grid-cols-2">
+      <div className="hero -ml-[var(--gutter)] hidden flex-col justify-end pl-[var(--gutter)] pr-10 pt-12 lg:flex">
+        <p className="max-w-md text-5xl font-bold leading-[1.02] tracking-tight xl:text-6xl">Borrow more, buy less.</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/hero/still-life.webp" alt="" width={1400} height={952} className="mt-auto w-full max-w-2xl pt-8" />
+      </div>
+      <div className="mx-auto w-full max-w-md space-y-5 self-center py-14">
         <div>
           <h1 className="text-2xl font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
           <p className="text-sm text-stone-500">

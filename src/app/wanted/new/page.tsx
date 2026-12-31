@@ -22,7 +22,7 @@ export default function NewWantedPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    supabase.from("categories").select("*").order("id").then(({ data }) => setCategories(data ?? []));
+    supabase.from("categories").select("*").order("position").order("id").then(({ data }) => setCategories(data ?? []));
   }, []);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function NewWantedPage() {
       </div>
       <div>
         <label className="label">What do you need?</label>
-        <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. DSLR camera for a wedding shoot" />
+        <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Drafter for the drawing exam" />
       </div>
       <div>
         <label className="label">Details (optional)</label>

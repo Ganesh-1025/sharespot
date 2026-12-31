@@ -42,7 +42,7 @@ export default function RecentlyViewed() {
           Clear
         </button>
       </div>
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+      <div className="no-scrollbar bleed flex gap-3 overflow-x-auto pb-1">
         {items.map((i) => (
           <Link
             key={i.id}

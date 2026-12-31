@@ -46,7 +46,7 @@ export default function UserPage() {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold">{profile.full_name || "ShareSpot user"}</h1>
           {profile.is_ngo && profile.ngo_verified && (
-            <span className="inline-block rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">
+            <span className="inline-block rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok">
               ✓ Verified NGO{profile.ngo_name ? ` · ${profile.ngo_name}` : ""}
             </span>
           )}

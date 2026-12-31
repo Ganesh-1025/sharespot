@@ -1,17 +1,18 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Finder from "@/components/finder/Finder";
 
-/**
- * The home page (/) is a full-width landing page, so it skips the centred page container.
- * Every page, the home page included, ends with the footer.
- */
+/** Every page fills the window, kept off the edges only by the gutter. Chats use the whole height, so they have no footer or finder button. */
 export default function PageShell({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
-  const isHome = usePathname() === "/";
+  const pathname = usePathname();
+  if (pathname.startsWith("/chats")) return <main>{children}</main>;
+  const isHome = pathname === "/";
   return (
     <>
-      <main className={isHome ? undefined : "mx-auto max-w-6xl px-4 py-6"}>{children}</main>
-      {isHome ? <div className="-mt-16">{footer}</div> : footer}
+      <main className={`px-[var(--gutter)] ${isHome ? "" : "pb-16 pt-6"}`}>{children}</main>
+      {footer}
+      <Finder />
     </>
   );
 }
